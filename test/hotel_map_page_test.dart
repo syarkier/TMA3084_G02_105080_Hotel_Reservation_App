@@ -138,4 +138,50 @@ void main() {
     );
     expect(find.byTooltip('You are here'), findsNothing);
   });
+
+  testWidgets('Locate me with permission denied asks to allow location',
+      (tester) async {
+    await pumpMap(tester, location: const LocationDenied());
+    await tester.tap(find.byTooltip('Locate me'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Location permission is off. Allow location to find the nearest hotel.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('You are here'), findsNothing);
+
+    // The hotel markers and the other buttons still work.
+    expect(find.byTooltip('Samarahan Inn'), findsOneWidget);
+    expect(find.byTooltip('Campus Lodge'), findsOneWidget);
+    for (final tip in ['Zoom in', 'Zoom out', 'Rotate 45°', 'Back to FCSIT']) {
+      await tester.tap(find.byTooltip(tip));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byTooltip('Samarahan Inn'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('RM 120 / night'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Locate me with permission denied forever points to Settings',
+      (tester) async {
+    await pumpMap(tester, location: const LocationDenied(forever: true));
+    await tester.tap(find.byTooltip('Locate me'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Location permission is off. Turn it on in Settings > Apps > '
+        'hotel_reservation_app > Permissions.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('You are here'), findsNothing);
+    expect(find.byTooltip('Samarahan Inn'), findsOneWidget);
+    expect(find.byTooltip('Locate me'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

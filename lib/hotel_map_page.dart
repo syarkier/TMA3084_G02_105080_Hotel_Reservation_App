@@ -97,9 +97,14 @@ class _HotelMapPageState extends State<HotelMapPage> {
         setState(() {
           _message = 'Turn on location (GPS) to find the nearest hotel.';
         });
-      case LocationDenied():
-        // Nothing is shown yet. This is the issue for Vibe Coding Task 8.
-        break;
+      case LocationDenied(:final forever):
+        setState(() {
+          _message = forever
+              ? 'Location permission is off. Turn it on in Settings > Apps > '
+                  'hotel_reservation_app > Permissions.'
+              : 'Location permission is off. '
+                  'Allow location to find the nearest hotel.';
+        });
     }
   }
 
