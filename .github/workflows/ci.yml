@@ -28,6 +28,14 @@ jobs:
       - name: Test with coverage
         run: flutter test --coverage
 
+      - name: Check line coverage is at least 60 percent
+        run: |
+          awk -F: '/^LF:/ { lf += $2 } /^LH:/ { lh += $2 } END {
+            pct = lf > 0 ? lh * 100 / lf : 0
+            printf "Line coverage: %.1f%%\n", pct
+            exit (pct < 60)
+          }' coverage/lcov.info
+
       - name: Build HTML coverage report
         run: |
           sudo apt-get update
