@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'ai_service.dart';
+import 'ai_text.dart';
 import 'with_backoff.dart';
 
 enum AiStatus { empty, loading, success, error }
@@ -69,7 +70,7 @@ class _AiScreenState extends State<AiScreen> {
       AiStatus.success => Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: SelectableText(_answer),
+            child: SelectableText(cleanAiAnswer(_answer)),
           ),
         ),
       AiStatus.error => Column(

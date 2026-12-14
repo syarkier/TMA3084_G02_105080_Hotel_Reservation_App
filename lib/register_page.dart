@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'auth_messages.dart';
+import 'form_width.dart';
 import 'validators.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -63,7 +64,7 @@ class _RegisterPageState extends State<RegisterPage> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: formPadding(context, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
