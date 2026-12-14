@@ -1,17 +1,20 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import 'booking_form_page.dart';
+import 'auth_gate.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const HotelApp());
+  runApp(HotelApp(auth: FirebaseAuth.instance));
 }
 
 class HotelApp extends StatelessWidget {
-  const HotelApp({super.key});
+  const HotelApp({super.key, required this.auth});
+
+  final FirebaseAuth auth;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +38,7 @@ class HotelApp extends StatelessWidget {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
-      home: const BookingFormPage(),
+      home: AuthGate(auth: auth),
     );
   }
 }

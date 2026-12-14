@@ -73,4 +73,37 @@ void main() {
       expect(validateAgreement(true), isNull);
     });
   });
+  group('validatePassword', () {
+    test('rejects null or an empty password', () {
+      expect(validatePassword(null), 'Please enter a password');
+      expect(validatePassword(''), 'Please enter a password');
+    });
+    test('rejects fewer than 6 characters', () {
+      expect(
+        validatePassword('abc12'),
+        'Password must have at least 6 characters',
+      );
+    });
+    test('accepts 6 or more characters', () {
+      expect(validatePassword('abc123'), isNull);
+    });
+  });
+
+  group('validateConfirmPassword', () {
+    test('rejects an empty confirmation', () {
+      expect(
+        validateConfirmPassword('', 'abc123'),
+        'Please confirm your password',
+      );
+    });
+    test('rejects a different password', () {
+      expect(
+        validateConfirmPassword('abc124', 'abc123'),
+        'Passwords do not match',
+      );
+    });
+    test('accepts the same password', () {
+      expect(validateConfirmPassword('abc123', 'abc123'), isNull);
+    });
+  });
 }

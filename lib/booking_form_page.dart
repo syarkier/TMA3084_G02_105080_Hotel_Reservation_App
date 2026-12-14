@@ -5,7 +5,13 @@ import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  const BookingFormPage({super.key, this.userEmail, this.onSignOut});
+
+  /// Email of the signed-in user, shown in the header card.
+  final String? userEmail;
+
+  /// Signs the user out. The Log out button only shows when this is set.
+  final Future<void> Function()? onSignOut;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -104,7 +110,17 @@ class _BookingFormPageState extends State<BookingFormPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Book a Room')),
+      appBar: AppBar(
+        title: const Text('Book a Room'),
+        actions: [
+          if (widget.onSignOut != null)
+            IconButton(
+              tooltip: 'Log out',
+              icon: const Icon(Icons.logout),
+              onPressed: widget.onSignOut,
+            ),
+        ],
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -126,19 +142,30 @@ class _BookingFormPageState extends State<BookingFormPage> {
                         color: colors.onPrimaryContainer,
                       ),
                       const SizedBox(width: 16),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Hotel Kenyalang',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(color: colors.onPrimaryContainer),
-                          ),
-                          Text(
-                            'Kuching, Sarawak',
-                            style: TextStyle(color: colors.onPrimaryContainer),
-                          ),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Hotel Kenyalang',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(color: colors.onPrimaryContainer),
+                            ),
+                            Text(
+                              'Kuching, Sarawak',
+                              style: TextStyle(
+                                color: colors.onPrimaryContainer,
+                              ),
+                            ),
+                            if (widget.userEmail != null)
+                              Text(
+                                'Signed in as ${widget.userEmail}',
+                                style: TextStyle(
+                                  color: colors.onPrimaryContainer,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
