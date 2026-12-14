@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hotel_reservation_app/hotel.dart';
+import 'package:hotel_reservation_app/hotel_map_page.dart';
+
+// Two hotels about 3 km from FCSIT in different directions, so their
+// markers do not overlap at the start zoom (1 pixel is about 38 m).
+const testHotels = [
+  Hotel(
+    id: 'h1',
+    name: 'Samarahan Inn',
+    address: 'Kota Samarahan',
+    latitude: 1.5000,
+    longitude: 110.4300,
+    pricePerNight: 120,
+  ),
+  Hotel(
+    id: 'h2',
+    name: 'Campus Lodge',
+    address: 'Near UNIMAS',
+    latitude: 1.4400,
+    longitude: 110.4000,
+    pricePerNight: 90,
+  ),
+];
+
+Future<void> pumpMap(WidgetTester tester, {String tileKey = ''}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: HotelMapPage(hotels: Stream.value(testHotels), tileKey: tileKey),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('shows FCSIT and a marker for every hotel', (tester) async {
+    await pumpMap(tester);
+
+    expect(find.text('Hotel Map'), findsOneWidget);
+    expect(find.byTooltip('FCSIT, UNIMAS'), findsOneWidget);
+    expect(find.byTooltip('Samarahan Inn'), findsOneWidget);
+    expect(find.byTooltip('Campus Lodge'), findsOneWidget);
+  });
+
+  testWidgets('every map button has a tooltip', (tester) async {
+    await pumpMap(tester);
+
+    for (final tip in ['Zoom in', 'Zoom out', 'Rotate 45°', 'Back to FCSIT']) {
+      expect(find.byTooltip(tip), findsOneWidget, reason: tip);
+    }
+  });
+
+  testWidgets('the map buttons move the map without errors', (tester) async {
+    await pumpMap(tester);
+
+    for (final tip in ['Zoom in', 'Zoom out', 'Rotate 45°', 'Back to FCSIT']) {
+      await tester.tap(find.byTooltip(tip));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a hotel marker shows its name and price', (
+    tester,
+  ) async {
+    await pumpMap(tester);
+    await tester.tap(find.byTooltip('Samarahan Inn'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Samarahan Inn'), findsOneWidget);
+    expect(find.textContaining('RM 120 / night'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('RM 120 / night'), findsNothing);
+  });
+
+  testWidgets('without a MapTiler key a message explains the missing tiles', (
+    tester,
+  ) async {
+    await pumpMap(tester);
+
+    expect(find.textContaining('no MapTiler key'), findsOneWidget);
+  });
+}

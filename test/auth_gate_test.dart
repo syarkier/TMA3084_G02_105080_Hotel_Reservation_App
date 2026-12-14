@@ -92,4 +92,12 @@ void main() {
 
     expect(find.text('Ask a question to begin.'), findsOneWidget);
   });
+
+  testWidgets('Hotel map opens the map screen', (tester) async {
+    await pumpGate(tester, signedInAuth());
+    await tester.tap(find.byTooltip('Hotel map'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hotel Map'), findsOneWidget);
+  });
 }

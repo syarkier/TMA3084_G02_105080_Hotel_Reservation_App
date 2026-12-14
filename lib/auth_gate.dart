@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'ai_screen.dart';
 import 'ai_service.dart';
 import 'booking_form_page.dart';
+import 'hotel_map_page.dart';
+import 'hotel_repository.dart';
 import 'login_page.dart';
 import 'reservation_repository.dart';
 
@@ -50,6 +52,18 @@ class AuthGate extends StatelessWidget {
                 context,
                 MaterialPageRoute<void>(
                   builder: (_) => AiScreen(service: aiService),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Hotel map',
+              icon: const Icon(Icons.map),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => HotelMapPage(
+                    hotels: HotelRepository(firestore).watchHotels(),
+                  ),
                 ),
               ),
             ),
