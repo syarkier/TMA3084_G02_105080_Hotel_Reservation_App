@@ -108,9 +108,39 @@ class _HotelMapPageState extends State<HotelMapPage> {
     }
   }
 
-  void _select(Hotel hotel) {
+  void _select(Hotel hotel, {double? zoom}) {
     setState(() => _selected = hotel);
-    _map.move(LatLng(hotel.latitude, hotel.longitude), _map.camera.zoom);
+    _map.move(
+      LatLng(hotel.latitude, hotel.longitude),
+      zoom ?? _map.camera.zoom,
+    );
+  }
+
+  /// Usability fix: pins of hotels close together overlap at low zoom,
+  /// so a list lets the guest pick any hotel without tapping a tiny pin.
+  void _showHotelList() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Hotels')),
+            if (_hotels.isEmpty) const ListTile(title: Text('No hotels yet.')),
+            for (final hotel in _hotels)
+              ListTile(
+                leading: const Icon(Icons.hotel),
+                title: Text(hotel.name),
+                subtitle: Text('RM ${hotel.pricePerNight} / night'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _select(hotel, zoom: 16);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _mapButton(IconData icon, String tooltip, VoidCallback? onPressed) {
@@ -239,6 +269,7 @@ class _HotelMapPageState extends State<HotelMapPage> {
                     _mapButton(Icons.remove, 'Zoom out', () => _zoomBy(-1)),
                     _mapButton(Icons.rotate_right, 'Rotate 45°', _rotate),
                     _mapButton(Icons.school, 'Back to FCSIT', _backToFcsit),
+                    _mapButton(Icons.list, 'Hotel list', _showHotelList),
                     _mapButton(
                       Icons.my_location,
                       'Locate me',

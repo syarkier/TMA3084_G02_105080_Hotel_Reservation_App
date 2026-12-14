@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'form_width.dart';
 import 'reservation.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
@@ -169,7 +170,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: formPadding(context, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

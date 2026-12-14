@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'auth_messages.dart';
+import 'form_width.dart';
 import 'register_page.dart';
 import 'validators.dart';
 
@@ -65,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: formPadding(context, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -44,6 +44,7 @@ const mapButtons = [
   'Rotate 45°',
   'Back to FCSIT',
   'Locate me',
+  'Hotel list',
 ];
 
 Future<void> pumpMap(
@@ -183,5 +184,22 @@ void main() {
     expect(find.byTooltip('Samarahan Inn'), findsOneWidget);
     expect(find.byTooltip('Locate me'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Hotel list lets the guest pick a hotel without a pin',
+      (tester) async {
+    await pumpMap(tester);
+    await tester.tap(find.byTooltip('Hotel list'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hotels'), findsOneWidget);
+    expect(find.text('Samarahan Inn'), findsOneWidget);
+    expect(find.text('Campus Lodge'), findsOneWidget);
+
+    await tester.tap(find.text('Campus Lodge'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hotels'), findsNothing);
+    expect(find.textContaining('RM 90 / night'), findsOneWidget);
   });
 }
