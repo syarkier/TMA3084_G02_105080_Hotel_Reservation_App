@@ -11,6 +11,7 @@ class BookingFormPage extends StatefulWidget {
     this.userEmail,
     this.onSignOut,
     this.onReserve,
+    this.extraActions = const [],
   });
 
   /// Email of the signed-in user, shown in the header card.
@@ -21,6 +22,9 @@ class BookingFormPage extends StatefulWidget {
 
   /// Saves the booking, for example to Firestore. Skipped when null.
   final Future<void> Function(Reservation reservation)? onReserve;
+
+  /// More AppBar buttons, for example Ask AI and the map.
+  final List<Widget> extraActions;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -152,6 +156,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
       appBar: AppBar(
         title: const Text('Book a Room'),
         actions: [
+          ...widget.extraActions,
           if (widget.onSignOut != null)
             IconButton(
               tooltip: 'Log out',

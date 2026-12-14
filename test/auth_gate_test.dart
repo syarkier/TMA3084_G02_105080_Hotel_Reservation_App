@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/auth_gate.dart';
 
+import 'fake_ai_service.dart';
+
 Future<void> pumpGate(
   WidgetTester tester,
   MockFirebaseAuth auth, [
@@ -17,6 +19,7 @@ Future<void> pumpGate(
       home: AuthGate(
         auth: auth,
         firestore: firestore ?? FakeFirebaseFirestore(),
+        aiService: FakeAiService(answer: 'Hello from the fake AI'),
       ),
     ),
   );
@@ -80,5 +83,13 @@ void main() {
     expect(docs, hasLength(1));
     expect(docs.first.data()['userId'], 'user-1');
     expect(docs.first.data()['guestName'], 'Ali Hassan');
+  });
+
+  testWidgets('Ask AI opens the AI screen', (tester) async {
+    await pumpGate(tester, signedInAuth());
+    await tester.tap(find.byTooltip('Ask AI'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ask a question to begin.'), findsOneWidget);
   });
 }
