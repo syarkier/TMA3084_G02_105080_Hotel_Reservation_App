@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
 
+import 'reservation.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key, this.userEmail, this.onSignOut});
+  const BookingFormPage({
+    super.key,
+    this.userEmail,
+    this.onSignOut,
+    this.onReserve,
+  });
 
   /// Email of the signed-in user, shown in the header card.
   final String? userEmail;
 
   /// Signs the user out. The Log out button only shows when this is set.
   final Future<void> Function()? onSignOut;
+
+  /// Saves the booking, for example to Firestore. Skipped when null.
+  final Future<void> Function(Reservation reservation)? onReserve;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -28,6 +37,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   bool _accepted = false;
   String? _dateError;
   String? _policyError;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -51,7 +61,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final formIsValid = _formKey.currentState!.validate();
     final dateError = validateCheckIn(_checkIn);
     final policyError = validateAgreement(_accepted);
@@ -60,6 +70,35 @@ class _BookingFormPageState extends State<BookingFormPage> {
       _policyError = policyError;
     });
     if (!formIsValid || dateError != null || policyError != null) return;
+
+    final onReserve = widget.onReserve;
+    if (onReserve != null) {
+      setState(() => _saving = true);
+      try {
+        await onReserve(
+          Reservation(
+            guestName: _nameController.text.trim(),
+            phone: _phoneController.text.trim(),
+            checkIn: _checkIn!,
+            guests: _guests.round(),
+            room: _room,
+            breakfast: _breakfast,
+          ),
+        );
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your booking. Try again.'),
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _saving = false);
+    }
+    if (!mounted) return;
 
     final guest = _nameController.text.trim();
     final checkInText = MaterialLocalizations.of(context)
@@ -256,7 +295,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
               ),
               _animatedError(policyError, errorStyle, 0),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _submit, child: const Text('Reserve')),
+              FilledButton(
+                onPressed: _saving ? null : _submit,
+                child: const Text('Reserve'),
+              ),
             ],
           ),
         ),

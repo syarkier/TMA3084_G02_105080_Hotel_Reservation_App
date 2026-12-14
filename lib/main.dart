@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -8,13 +9,19 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(HotelApp(auth: FirebaseAuth.instance));
+  runApp(
+    HotelApp(
+      auth: FirebaseAuth.instance,
+      firestore: FirebaseFirestore.instance,
+    ),
+  );
 }
 
 class HotelApp extends StatelessWidget {
-  const HotelApp({super.key, required this.auth});
+  const HotelApp({super.key, required this.auth, required this.firestore});
 
   final FirebaseAuth auth;
+  final FirebaseFirestore firestore;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +45,7 @@ class HotelApp extends StatelessWidget {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
-      home: AuthGate(auth: auth),
+      home: AuthGate(auth: auth, firestore: firestore),
     );
   }
 }
