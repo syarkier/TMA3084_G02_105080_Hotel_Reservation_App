@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/hotel.dart';
 import 'package:hotel_reservation_app/hotel_map_page.dart';
+import 'package:hotel_reservation_app/location_service.dart';
 
 // Two hotels about 3 km from FCSIT in different directions, so their
 // markers do not overlap at the start zoom (1 pixel is about 38 m).
@@ -24,10 +25,39 @@ const testHotels = [
   ),
 ];
 
-Future<void> pumpMap(WidgetTester tester, {String tileKey = ''}) async {
+/// A fake GPS that always gives the same result.
+class FakeLocationService implements LocationService {
+  FakeLocationService(this.result);
+
+  final LocationResult result;
+
+  @override
+  Future<LocationResult> current() async => result;
+}
+
+/// The test location: FCSIT itself.
+const atFcsit = LocationFound(1.46829, 110.42905);
+
+const mapButtons = [
+  'Zoom in',
+  'Zoom out',
+  'Rotate 45°',
+  'Back to FCSIT',
+  'Locate me',
+];
+
+Future<void> pumpMap(
+  WidgetTester tester, {
+  String tileKey = '',
+  LocationResult location = atFcsit,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
-      home: HotelMapPage(hotels: Stream.value(testHotels), tileKey: tileKey),
+      home: HotelMapPage(
+        hotels: Stream.value(testHotels),
+        tileKey: tileKey,
+        location: FakeLocationService(location),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -46,7 +76,7 @@ void main() {
   testWidgets('every map button has a tooltip', (tester) async {
     await pumpMap(tester);
 
-    for (final tip in ['Zoom in', 'Zoom out', 'Rotate 45°', 'Back to FCSIT']) {
+    for (final tip in mapButtons) {
       expect(find.byTooltip(tip), findsOneWidget, reason: tip);
     }
   });
@@ -61,9 +91,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tapping a hotel marker shows its name and price', (
-    tester,
-  ) async {
+  testWidgets('tapping a hotel marker shows its name and price',
+      (tester) async {
     await pumpMap(tester);
     await tester.tap(find.byTooltip('Samarahan Inn'));
     await tester.pumpAndSettle();
@@ -76,11 +105,37 @@ void main() {
     expect(find.textContaining('RM 120 / night'), findsNothing);
   });
 
-  testWidgets('without a MapTiler key a message explains the missing tiles', (
-    tester,
-  ) async {
+  testWidgets('without a MapTiler key a message explains the missing tiles',
+      (tester) async {
     await pumpMap(tester);
 
     expect(find.textContaining('no MapTiler key'), findsOneWidget);
+  });
+
+  testWidgets('Locate me shows the nearest hotel and the distance',
+      (tester) async {
+    await pumpMap(tester);
+    await tester.tap(find.byTooltip('Locate me'));
+    await tester.pumpAndSettle();
+
+    // From FCSIT, Samarahan Inn is about 3.5 km and Campus Lodge 4.5 km.
+    expect(
+      find.text('Nearest hotel: Samarahan Inn, 3.5 km away'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('You are here'), findsOneWidget);
+    expect(find.textContaining('RM 120 / night'), findsOneWidget);
+  });
+
+  testWidgets('Locate me with GPS off asks to turn it on', (tester) async {
+    await pumpMap(tester, location: const LocationServiceOff());
+    await tester.tap(find.byTooltip('Locate me'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Turn on location (GPS) to find the nearest hotel.'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('You are here'), findsNothing);
   });
 }

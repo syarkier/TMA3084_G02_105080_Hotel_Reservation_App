@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:free_map/free_map.dart';
 
+import 'geo.dart';
 import 'hotel.dart';
+import 'location_service.dart';
 import 'map_config.dart';
 
 class HotelMapPage extends StatefulWidget {
@@ -9,6 +11,7 @@ class HotelMapPage extends StatefulWidget {
     super.key,
     required this.hotels,
     this.tileKey = mapTilerKey,
+    this.location = const GeolocatorLocationService(),
   });
 
   /// Hotels from Firestore, shown as markers.
@@ -17,6 +20,9 @@ class HotelMapPage extends StatefulWidget {
   /// MapTiler key. When empty, the map draws markers but no tiles.
   final String tileKey;
 
+  /// Where the device is. Tests pass a fake.
+  final LocationService location;
+
   @override
   State<HotelMapPage> createState() => _HotelMapPageState();
 }
@@ -24,6 +30,10 @@ class HotelMapPage extends StatefulWidget {
 class _HotelMapPageState extends State<HotelMapPage> {
   late final MapController _map;
   Hotel? _selected;
+  List<Hotel> _hotels = const [];
+  LatLng? _me;
+  String? _message;
+  bool _locating = false;
 
   @override
   void initState() {
@@ -51,12 +61,54 @@ class _HotelMapPageState extends State<HotelMapPage> {
     setState(() => _selected = null);
   }
 
+  Future<void> _locateMe() async {
+    setState(() {
+      _locating = true;
+      _message = null;
+    });
+    LocationResult result;
+    try {
+      result = await widget.location.current();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _message = 'Could not get your location. Try again.';
+      });
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _locating = false);
+
+    switch (result) {
+      case LocationFound(:final latitude, :final longitude):
+        final here = LatLng(latitude, longitude);
+        final nearest = findNearestHotel(latitude, longitude, _hotels);
+        setState(() {
+          _me = here;
+          _selected = nearest?.hotel;
+          _message = nearest == null
+              ? 'No hotels to compare yet.'
+              : 'Nearest hotel: ${nearest.hotel.name}, '
+                  '${formatDistance(nearest.distanceKm)} away';
+        });
+        _map.move(here, 14);
+      case LocationServiceOff():
+        setState(() {
+          _message = 'Turn on location (GPS) to find the nearest hotel.';
+        });
+      case LocationDenied():
+        // Nothing is shown yet. This is the issue for Vibe Coding Task 8.
+        break;
+    }
+  }
+
   void _select(Hotel hotel) {
     setState(() => _selected = hotel);
     _map.move(LatLng(hotel.latitude, hotel.longitude), _map.camera.zoom);
   }
 
-  Widget _mapButton(IconData icon, String tooltip, VoidCallback onPressed) {
+  Widget _mapButton(IconData icon, String tooltip, VoidCallback? onPressed) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: IconButton.filledTonal(
@@ -68,7 +120,18 @@ class _HotelMapPageState extends State<HotelMapPage> {
   }
 
   List<Marker> _markers(List<Hotel> hotels) {
+    final me = _me;
     return [
+      if (me != null)
+        Marker(
+          point: me,
+          width: 28,
+          height: 28,
+          child: const Tooltip(
+            message: 'You are here',
+            child: Icon(Icons.my_location, color: Colors.blue, size: 28),
+          ),
+        ),
       const Marker(
         point: fcsit,
         width: 44,
@@ -108,6 +171,8 @@ class _HotelMapPageState extends State<HotelMapPage> {
         stream: widget.hotels,
         builder: (context, snapshot) {
           final hotels = snapshot.data ?? const <Hotel>[];
+          _hotels = hotels;
+          final message = _message;
           return Stack(
             children: [
               Positioned.fill(
@@ -132,21 +197,34 @@ class _HotelMapPageState extends State<HotelMapPage> {
                   ],
                 ),
               ),
-              if (widget.tileKey.isEmpty)
-                const Positioned(
-                  top: 12,
-                  left: 12,
-                  right: 72,
-                  child: Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Text(
-                        'Map tiles are off: no MapTiler key. '
-                        'Run with --dart-define-from-file=env.json',
+              Positioned(
+                top: 12,
+                left: 12,
+                right: 72,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.tileKey.isEmpty)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text(
+                            'Map tiles are off: no MapTiler key. '
+                            'Run with --dart-define-from-file=env.json',
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                    if (message != null)
+                      Card(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(message),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
               Positioned(
                 top: 12,
                 right: 12,
@@ -156,6 +234,11 @@ class _HotelMapPageState extends State<HotelMapPage> {
                     _mapButton(Icons.remove, 'Zoom out', () => _zoomBy(-1)),
                     _mapButton(Icons.rotate_right, 'Rotate 45°', _rotate),
                     _mapButton(Icons.school, 'Back to FCSIT', _backToFcsit),
+                    _mapButton(
+                      Icons.my_location,
+                      'Locate me',
+                      _locating ? null : _locateMe,
+                    ),
                   ],
                 ),
               ),
